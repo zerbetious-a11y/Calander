@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethiopian & Gregorian Calendar</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter and Noto Sans Ethiopic for Amharic characters -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Applying the Noto Sans Ethiopic font for Amharic support, with Inter as a fallback */
+        body {
+            font-family: 'Noto Sans Ethiopic', 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 flex items-center justify-center min-h-screen p-4">
+
+    <div class="flex flex-col md:flex-row gap-8">
+
+        <!-- Gregorian Calendar Card -->
+        <div class="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg text-center w-full max-w-sm transform hover:scale-105 transition-transform duration-300">
+            <h2 class="text-lg font-semibold text-indigo-500 dark:text-indigo-400 tracking-wider uppercase">Gregorian Calendar</h2>
+            <p id="gregorian-day-of-week" class="text-2xl mt-4 text-gray-700 dark:text-gray-300">...</p>
+            <div id="gregorian-date" class="mt-2">
+                <p id="gregorian-day" class="text-7xl font-bold text-gray-900 dark:text-white">00</p>
+                <p id="gregorian-month-year" class="text-xl text-gray-600 dark:text-gray-400">Month, 0000</p>
+            </div>
+        </div>
+
+        <!-- Ethiopian Calendar Card -->
+        <div class="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg text-center w-full max-w-sm transform hover:scale-105 transition-transform duration-300 flex flex-col">
+            <h2 class="text-lg font-semibold text-emerald-500 dark:text-emerald-400 tracking-wider uppercase">የኢትዮጵያ ዘመን አቆጣጠር</h2>
+            <p id="ethiopian-day-of-week" class="text-2xl mt-4 text-gray-700 dark:text-gray-300">...</p>
+             <div id="ethiopian-date" class="mt-2 flex-grow">
+                <p id="ethiopian-day" class="text-7xl font-bold text-gray-900 dark:text-white">00</p>
+                <p id="ethiopian-month-year" class="text-xl text-gray-600 dark:text-gray-400">Month, 0000</p>
+            </div>
+            <!-- Upcoming Holiday Section -->
+            <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                 <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wider uppercase">የሚመጣው በዓል</h3>
+                 <div id="ethiopian-holiday-info" class="mt-2">
+                    <p id="holiday-name" class="text-lg font-semibold text-emerald-600 dark:text-emerald-400">Loading...</p>
+                    <p id="holiday-date" class="text-md text-gray-600 dark:text-gray-300"></p>
+                 </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * Converts a Gregorian date object to an Ethiopian date object.
+         * @param {Date} gregorianDate - The JavaScript Date object to convert.
+         * @returns {{year: number, month: number, day: number}} An object with the Ethiopian year, month, and day.
+         */
+        function toEthiopian(gregorianDate) {
+            const gYear = gregorianDate.getFullYear();
+            const newYearDayInSeptember = (((gYear + 1) % 4 === 0 && (gYear + 1) % 100 !== 0) || (gYear + 1) % 400 === 0) ? 12 : 11;
+            const newYearDate = new Date(gYear, 8, newYearDayInSeptember); // September is month 8
+            const oneDay = 1000 * 60 * 60 * 24;
+            let ethYear, daysSinceEthNewYear;
+
+            if (gregorianDate >= newYearDate) {
+                ethYear = gYear - 7;
+                daysSinceEthNewYear = Math.floor((gregorianDate - newYearDate) / oneDay);
+            } else {
+                ethYear = gYear - 8;
+                const prevGregorianYear = gYear - 1;
+                const prevNewYearDayInSeptember = ((gYear % 4 === 0 && gYear % 100 !== 0) || gYear % 400 === 0) ? 12 : 11;
+                const prevNewYearDate = new Date(prevGregorianYear, 8, prevNewYearDayInSeptember);
+                daysSinceEthNewYear = Math.floor((gregorianDate - prevNewYearDate) / oneDay);
+            }
+            const ethMonth = Math.floor(daysSinceEthNewYear / 30) + 1;
+            const ethDay = (daysSinceEthNewYear % 30) + 1;
+            return { year: ethYear, month: ethMonth, day: ethDay };
+        }
+
+        /**
+         * Converts an Ethiopian date to a Gregorian date object.
+         * @param {number} ethYear - The Ethiopian year.
+         * @param {number} ethMonth - The Ethiopian month (1-13).
+         * @param {number} ethDay - The Ethiopian day (1-30).
+         * @returns {Date} The corresponding Gregorian Date object.
+         */
+        function toGregorian(ethYear, ethMonth, ethDay) {
+            const gYearOfEthNewYear = ethYear + 7;
+            const isGregorianLeap = ((gYearOfEthNewYear + 1) % 4 === 0 && (gYearOfEthNewYear + 1) % 100 !== 0) || (gYearOfEthNewYear + 1) % 400 === 0;
+            const newYearDayInSeptember = isGregorianLeap ? 12 : 11;
+            
+            const gregorianNewYear = new Date(gYearOfEthNewYear, 8, newYearDayInSeptember); // September is month 8
+            const daysToAdd = (ethMonth - 1) * 30 + (ethDay - 1);
+            
+            const targetDate = new Date(gregorianNewYear.getTime());
+            targetDate.setDate(gregorianNewYear.getDate() + daysToAdd);
+            
+            return targetDate;
+        }
+
+        /**
+         * Finds the next upcoming Ethiopian holiday.
+         * @param {{year: number, month: number, day: number}} currentEthDate - The current date in the Ethiopian calendar.
+         * @returns {object} An object containing the holiday's name and its Gregorian date.
+         */
+        function findNextHoliday(currentEthDate) {
+            // A list of major fixed Ethiopian holidays in Amharic.
+            const holidays = [
+                { name: "እንቁጣጣሽ", month: 1, day: 1 },
+                { name: "መስቀል", month: 1, day: 17 },
+                { name: "ገና", month: 4, day: 29 }, 
+                { name: "ጥምቀት", month: 5, day: 11 },
+                { name: "የአድዋ ድል ቀን", month: 6, day: 23 },
+                { name: "የአርበኞች ቀን", month: 8, day: 27 },
+                { name: "ግንቦት 20", month: 9, day: 20 },
+            ];
+
+            const currentEthYear = currentEthDate.year;
+            const currentDateValue = currentEthDate.month * 100 + currentEthDate.day;
+
+            let nextHolidayInfo = null;
+
+            // Find the first holiday in the current Ethiopian year that hasn't passed yet.
+            for (const holiday of holidays) {
+                const holidayDateValue = holiday.month * 100 + holiday.day;
+                if (holidayDateValue >= currentDateValue) {
+                    nextHolidayInfo = { ...holiday, year: currentEthYear };
+                    break;
+                }
+            }
+
+            // If all holidays for this year have passed, the next one is the first holiday of the next Ethiopian year.
+            if (!nextHolidayInfo) {
+                nextHolidayInfo = { ...holidays[0], year: currentEthYear + 1 };
+            }
+
+            const holidayGregorianDate = toGregorian(nextHolidayInfo.year, nextHolidayInfo.month, nextHolidayInfo.day);
+
+            return {
+                name: nextHolidayInfo.name,
+                date: holidayGregorianDate,
+                ethMonth: nextHolidayInfo.month,
+                ethDay: nextHolidayInfo.day
+            };
+        }
+
+
+        /**
+         * Updates the calendar display on the webpage.
+         */
+        function updateCalendars() {
+            const now = new Date();
+
+            // --- Gregorian Calendar ---
+            const gDayOfWeek = now.toLocaleDateString('en-US', { weekday: 'long' });
+            const gDay = now.getDate();
+            const gMonth = now.toLocaleDateString('en-US', { month: 'long' });
+            const gYear = now.getFullYear();
+
+            document.getElementById('gregorian-day-of-week').textContent = gDayOfWeek;
+            document.getElementById('gregorian-day').textContent = gDay.toString().padStart(2, '0');
+            document.getElementById('gregorian-month-year').textContent = `${gMonth}, ${gYear}`;
+
+            // --- Ethiopian Calendar ---
+            const ethiopianMonthNames = [
+                "መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት",
+                "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜን"
+            ];
+            
+            const ethiopianDayNames = {
+                "Sunday": "እሁድ", "Monday": "ሰኞ", "Tuesday": "ማክሰኞ", 
+                "Wednesday": "ረቡዕ", "Thursday": "ሐሙስ", "Friday": "ዓርብ", "Saturday": "ቅዳሜ"
+            };
+
+            const ethiopianDate = toEthiopian(now);
+            const amharicDayOfWeek = ethiopianDayNames[gDayOfWeek];
+            
+            document.getElementById('ethiopian-day-of-week').textContent = amharicDayOfWeek;
+            document.getElementById('ethiopian-day').textContent = ethiopianDate.day.toString().padStart(2, '0');
+            document.getElementById('ethiopian-month-year').textContent = `${ethiopianMonthNames[ethiopianDate.month - 1]}, ${ethiopianDate.year}`;
+        
+            // --- Holiday Information ---
+            const nextHoliday = findNextHoliday(ethiopianDate);
+            const gregorianHolidayString = nextHoliday.date.toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric'
+            });
+            const ethiopianHolidayString = `${ethiopianMonthNames[nextHoliday.ethMonth - 1]} ${nextHoliday.ethDay}`;
+
+            document.getElementById('holiday-name').textContent = nextHoliday.name;
+            document.getElementById('holiday-date').textContent = `${ethiopianHolidayString} / ${gregorianHolidayString}`;
+        }
+
+        // Run the update function when the page content has fully loaded.
+        document.addEventListener('DOMContentLoaded', updateCalendars);
+    </script>
+
+</body>
+</html>
+
+
+
+
